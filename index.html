@@ -804,7 +804,7 @@ function ageFrom(b,frac){if(!b)return null;const d=new Date(b+"T00:00:00");if(is
   if(frac)return Math.round((n-d)/(365.2425*864e5)*10)/10;let a=n.getFullYear()-d.getFullYear();if(n.getMonth()<d.getMonth()||(n.getMonth()===d.getMonth()&&n.getDate()<d.getDate()))a--;return a}
 function applyBirthdays(){const a=ageFrom(S.v.myBirth);if(a!=null)S.v.age=String(a);const w=ageFrom(S.v.spBirth);if(w!=null)S.v.wAge=String(w);
   (S.children||[]).forEach(c=>{const x=ageFrom(c.cbirth,true);if(x!=null)c.age=String(x)})}
-const APP_VERSION="43",APP_UPDATED="2026年12月25日";
+const APP_VERSION="44",APP_UPDATED="2026年12月31日";
 let QUIET=false,LIGHT=false,HT=null,BOOT=true;const HC={reqCut:null,reqRows:null,mcProb:null,mcP:{}};
 function calcLight(){LIGHT=true;try{calc()}finally{LIGHT=false}clearTimeout(HT);HT=setTimeout(()=>calc(),700)}
 // 起動直後は軽い計算だけで画面を出し、重い計算（確率・必要な節約額・比較プラン）は少し後に1回だけ行う
@@ -1254,7 +1254,7 @@ function calcCore(){
   // ===== 入力の確認（矛盾チェック）と、65歳時点の資産の内訳 =====
   if(!QUIET){const W=[];
     {const R=(S.raises||[]).map(x=>({f:num(x.rfrom),t:num(x.rto),r:num(x.rrate)}));for(let i=0;i<R.length;i++)for(let j=i+1;j<R.length;j++){const a=R[i],b=R[j];if(a.f<=b.t&&b.f<=a.t)W.push(`昇給の予定の期間が重なっています（${a.f}〜${a.t}年 ${a.r}% と ${b.f}〜${b.t}年 ${b.r}%）。重なった年は上の行の ${a.r}% だけが使われ、${b.r}% は反映されていません。期間を分けて入力してください（例：2027〜2031年 6.5%、2032〜2050年 2%）`)}}
-    if(BS0>0){const bb=BS0*12+v.bonusAnnual+OT;if(Math.abs(v.gross-bb)>v.gross*0.05)W.push(`年収 ${fmt(v.gross)} と「基本給×12＋賞与＋残業代」${fmt(bb)} が一致していません。差額 ${fmt(Math.abs(v.gross-bb))} は${v.gross>bb?"手当として毎年同じ額（昇給しない）で":"マイナスにはできないため0として"}計算しています。手当がない場合は年収か基本給・賞与を見直してください`)}
+    if(BS0>0){const bb=BS0*12+v.bonusAnnual+OT;if(Math.abs(v.gross-bb)>v.gross*0.05)W.push(`年収 ${fmt(v.gross)} と「基本給×12＋賞与＋残業代」${fmt(bb)} が一致していません。差額 ${fmt(Math.abs(v.gross-bb))} は${v.gross>bb?"手当として毎年同じ額（昇給しない）で":"マイナスにはできないため0として"}計算しています。手当がない場合は年収か基本給・賞与を見直してください（実績タブの「年収も実績に合わせる」を使った場合、以前の版では基本給・賞与が直らず、この差が生まれていました）`)}
     if(!BUDGET){const e0=net-v.actualSave,diff=e0-planAnnual;if(Math.abs(diff)>Math.max(30,planAnnual*0.1))W.push(`入力した支出の合計（年 ${fmt(planAnnual)}）と、貯まる割合から逆算した今の支出（年 ${fmt(e0)}）に ${fmt(Math.abs(diff))} の差があります。予想には後者を使っています。${diff>0?"内訳に入っていない支出がある":"実際はもっと貯まっている"}可能性があります。「今の支出の決め方」を「支出の内訳から」にすると内訳の合計で計算します`)}
     if(v.loanPayActual>0&&v.loanBalImplied!=null&&Math.abs(v.loanBalImplied-v.loanBalInput)>v.loanBalInput*0.05){
       let b=v.loanBalInput,mo=0;const rm=v.loanRate/1200;while(b>0&&mo<600){const x=b*rm;b=b+x-(v.loanPayActual+(isBonus(mo)?v.loanBonus:0));mo++}
@@ -1263,6 +1263,11 @@ function calcCore(){
       const endA=v.age+mo/12;if(Math.abs(endA-v.loanEndAge)>=1){
         const pv=r=>{const m=r/1200,n=Math.max(1,Math.round((v.loanEndAge-v.age)*12));let t=0;for(let k=0;k<n;k++)t+=(v.loanPayActual+(isBonus(k)?v.loanBonus:0))/Math.pow(1+m,k+1);return t};let lo=0.01,hi=6;for(let k=0;k<50;k++){const md=(lo+hi)/2;if(pv(md)>v.loanBal)lo=md;else hi=md}
         W.push(`住宅ローン：残高 ${fmt(v.loanBal)}・金利${v.loanRate}%・月${r1(v.loanPayActual)}万＋ボーナス${r1(v.loanBonus)}万では、完済は${mo>=720?"60年以上先":`約${Math.round(endA)}歳（${Math.floor(mo/12)}年${mo%12}か月後）`}で、入力の完済予定（${Math.round(v.loanEndAge)}歳）と合いません。この残高と返済額で${Math.round(v.loanEndAge)}歳に完済するなら、金利は約${lo.toFixed(2)}%のはずです。返済予定表で今の適用金利を確認してください（計算は入力した残高を優先しています）`)}}
+    {const r1y=rows[1];if(r1y&&r1y.inc>0&&r1y.save!=null){const nsr=r1y.save/r1y.inc*100,csr=net>0?(net-(net-(v.actualSave??0)))/net*100:0;
+      if(nsr>=35){const why=[];if(careNow>0&&!kids.some(k=>careFee(k,k.age+1,0)>0))why.push(`保育料（年${fmt(careNow*12)}）がなくなる`);
+        if(v.special<=0)why.push("「年に数回の出費」が0円（帰省・旅行・家電・車検・冠婚葬祭などが入っていない）");
+        if(BS0>0&&v.gross-(BS0*12+v.bonusAnnual+OT)>v.gross*0.05)why.push(`年収のうち${fmt(v.gross-(BS0*12+v.bonusAnnual+OT))}が昇給しない手当として毎年続く`);
+        W.push(`来年の貯蓄見込みが手取りの${nsr.toFixed(0)}%（年${fmt(r1y.save)}）と高めです${why.length?`。主な理由：${why.join("、")}`:""}。去年の実績（年収や貯まった割合）を入力に写した場合は、その年だけの収入・支出でないか確認してください`)}}}
     const ck=W.length?`<div class="row"><div class="lbl"><b>⚠️ 入力の確認（${W.length}件）</b>${W.map(x=>`<small style="display:block;margin-top:6px">・${x}</small>`).join("")}</div></div>`:"";
     ["chkBox","sChkBox"].forEach(id=>{const e=document.getElementById(id);if(e){e.innerHTML=ck;e.hidden=!W.length}});
     // 65歳時点の資産の内訳（今の価値）
@@ -1333,7 +1338,7 @@ function renderSimple(c){const {level,rate,emerg,houseRatio,fin,v,shortAge,rows,
          else if(a>=18&&a<22&&k.univ!=="進学しない")g=["大学",Math.floor(a)-17];else if(a>=22&&a<22+gy)g=["大学院",Math.floor(a)-21];
          if(g&&g[1]>=2){const c=edu(a,k)*f,sd=k.send>0&&a>=18&&a<18+k.sendY?k.send*12:0;out.push(`📚 ${esc(nm)} ${g[0]}${g[1]}年：学費 年${Math.round(c)}万${sd?`＋仕送り 年${Math.round(sd)}万`:""}`)}});
        if((r.sevY||0)>0.5||(r.ide||0)>0.5&&S.v.dcMethod==="一時金")out.push(`<span style="font-size:11.5px">💼 この年の収入には ${(r.sevY||0)>0.5?`退職金（税引き後）${fmt(r.sevY)}`:""}${(r.sevY||0)>0.5&&(r.ide||0)>0.5?"・":""}${(r.ide||0)>0.5?`iDeCoの受け取り（税引き後）${fmt(r.ide)}`:""} を含みます</span>`);
-       if(r.save==null)out.push(r.spend>r.inc?"🌸 年金生活：足りない分は資産から取り崩し":"🌸 年金生活：収入で生活費をまかなえる");
+       if(r.inc==null){}else if(r.save==null)out.push(r.spend>r.inc?"🌸 年金生活：足りない分は資産から取り崩し":"🌸 年金生活：収入で生活費をまかなえる");
        else if(r.inc-r.spend<0)out.push("⚠️ 支出が収入を上回る年（貯金から取り崩し）");
        return out};
      const body=yrs.map(r=>{const evs=TL.filter(t=>Math.round(t.age)===Math.round(r.age)&&t.t!=="資産が最大に"),cm=yComments(r);
@@ -2086,13 +2091,13 @@ function renderActuals(){const box=document.getElementById("actPane");if(!box)re
   // 実績から前提を補正
   {const A2=S.actuals.slice().filter(a=>num(a.gross)>0).sort((a,b)=>num(a.year)-num(b.year));
    if(A2.length>=2){const f=A2[0],l=A2[A2.length-1],yrs=num(l.year)-num(f.year),rg=yrs>0?(Math.pow(num(l.gross)/num(f.gross),1/yrs)-1)*100:0;
-     const sr=A2.map(a=>{const d=actDerived(a),inc=d.net+num(a.spouseInc);return d.spend!=null&&inc>0?(inc-d.spend)/inc*100:null}).filter(x=>x!=null);
-     const srA=sr.length?sr.reduce((x,y)=>x+y,0)/sr.length:null;CALIB={rg,srA,yrs};
+     const srAll=A2.map(a=>{const d=actDerived(a),inc=d.net+num(a.spouseInc),ok=d.spend!=null&&inc>0&&!d.est&&!a.spendAuto;return{y:num(a.year),r:ok?(inc-d.spend)/inc*100:null,why:d.spend==null?"支出なし":d.est?"推定":a.spendAuto?"家計簿から":""}});
+     const sr=srAll.filter(x=>x.r!=null).slice(-3).map(x=>x.r),srA=sr.length>=2?sr.reduce((x,y)=>x+y,0)/sr.length:null,srOne=sr.length===1?sr[0]:null;CALIB={rg:yrs>=2?rg:null,srA,yrs};
      h+=`<div class="gh">実績から前提を補正</div><div class="group">
-       <div class="row"><div class="lbl">実際の年収の伸び<small>${num(f.year)}年 ${fmt(num(f.gross))} → ${num(l.year)}年 ${fmt(num(l.gross))}（${yrs}年間）の年平均${num(S.v.baseSalary)>0?"。年収全体の伸びなので、基本給だけの伸びより小さめに出ます":""}</small></div><div class="val">年${rg.toFixed(1)}%</div></div>
-       <div class="row"><div class="lbl">実際に貯まった割合<small>${srA==null?"「1年間の支出」を入れると計算できます":`手取り−年間支出 の平均（${sr.length}年分）。今の設定は${num(S.v.saveRate)}%`}</small></div><div class="val">${srA==null?"—":srA.toFixed(0)+"%"}</div></div>
-       <div class="row tap" role="button" tabindex="0" id="applyCalib">この実績で前提（昇給率${srA!=null?"・実際に貯まる割合":""}）を更新</div></div>
-       <p class="gf">昇給の予定は「来年から収入が下がる年齢まで、実績の昇給率が続く」1つの期間に置き換わります。</p>`}}
+       <div class="row"><div class="lbl">実際の年収の伸び<small>${num(f.year)}年 ${fmt(num(f.gross))} → ${num(l.year)}年 ${fmt(num(l.gross))}（${yrs}年間）の年平均${num(S.v.baseSalary)>0?"。年収全体の伸びなので、基本給だけの伸びより小さめに出ます":""}${yrs<2?"。1年分だけなので、その年だけの増減に引きずられないよう昇給の予定は更新しません":""}</small></div><div class="val">年${rg.toFixed(1)}%</div></div>
+       <div class="row"><div class="lbl">実際に貯まった割合<small>${srA!=null?`手取り−年間支出 の直近${sr.length}年の平均。今の設定は${num(S.v.saveRate)}%`:srOne!=null?`1年分（${srOne.toFixed(0)}%）だけなので、1年の結果に引きずられないよう「実際に貯まる割合」は更新しません。2年分以上そろうと平均を使えます`:"「1年間の支出」を直接入れた年が必要です"}<br>${srAll.map(x=>`${x.y}年：${x.r!=null?x.r.toFixed(0)+"%":"計算に使わない（"+x.why+"）"}`).join("／")}</small></div><div class="val">${srA!=null?srA.toFixed(0)+"%":"—"}</div></div>
+       ${CALIB.rg!=null||srA!=null?`<div class="row tap" role="button" tabindex="0" id="applyCalib">この実績で前提（${[CALIB.rg!=null?"昇給率":"",srA!=null?"実際に貯まる割合":""].filter(Boolean).join("・")}）を更新</div>`:""}</div>
+       <p class="gf">推定した支出・家計簿から入れた支出（引き落としが入っていないことがある）の年は、貯まった割合の計算に使いません。昇給率は2年以上あいた実績から計算し、「来年から収入が下がる年齢まで続く」1つの期間に置き換えます。</p>`}}
   // 入力フォーム
   {const lg=ledgerYear(Y);if(lg.months){const ex=S.actuals.findIndex(a=>num(a.year)===Y),au=ex>=0&&S.actuals[ex].spendAuto;
     h+=`<div class="gh">今年（${Y}年）の家計簿の途中経過</div><div class="group"><div class="row"><div class="lbl"><b>${lg.first.slice(5)*1}月〜${lg.last.slice(5)*1}月：合計 ${fmt(lg.sum)}</b><small>月平均 ${r1(lg.avgM)}万円${lg.avgN<lg.months?"（今月は途中のため平均から除く）":""}。年間の見込みは ① 月平均×12 ＝ ${fmt(lg.annual)}、② 残りの月を「毎月の支出」で補う ＝ ${fmt(lg.total)}。今の入力の年間支出の見込みは ${fmt(NOW_FLOW?NOW_FLOW.spend:0)}${au?`<br>🔗 ${Y}年の実績は家計簿と連動中です`:""}</small></div></div>
@@ -2102,7 +2107,7 @@ function renderActuals(){const box=document.getElementById("actPane");if(!box)re
   S.actuals.forEach((a,i)=>{const op=actOpen===i;h+=`<div class="group" style="margin-bottom:8px"><div class="row" role="button" tabindex="0" data-aopen="${i}" style="cursor:pointer"><div class="lbl"><b>${num(a.year)}年</b><small>手取り ${fmt(actDerived(a).net)}・金融資産 ${fmt(actDerived(a).fin)}</small></div><span class="chev">${op?"⌃":"⌄"}</span></div>`+
     (op?(()=>{const lg=ledgerYear(num(a.year));return lg.months?`<div class="row"><div class="lbl"><b>家計簿の入力値${lg.isCur?"（今年の途中経過）":""}</b><small>${lg.first?.slice(5)*1}月〜${lg.last?.slice(5)*1}月の${lg.months}か月分 合計 ${fmt(lg.sum)}・月平均 ${r1(lg.avgM)}万円${lg.isCur&&lg.avgN<lg.months?"（今月は途中のため平均から除く）":""}<br>年間の見込み：① 月平均×12 ＝ ${fmt(lg.annual)}／② 入力のない${12-lg.months}か月を毎月の支出（${r1(lg.fill/Math.max(1,12-lg.months))}万円）で補う ＝ ${fmt(lg.total)}${a.spendAuto?`<br>🔗 いまは家計簿と連動中（${a.spendAuto==="avg"?"①":"②"}）。家計簿を入力するたびに自動で更新されます。「1年間の支出」を直接入れると連動は解除されます`:""}</small></div></div>
       <div class="row tap" role="button" tabindex="0" data-lgapply="${i}" data-lgmode="avg">① 月平均×12 を「1年間の支出」にする（家計簿と連動）</div><div class="row tap" role="button" tabindex="0" data-lgapply="${i}" data-lgmode="fill">② 毎月の支出で補った額を「1年間の支出」にする（家計簿と連動）</div>`:""})()+cell("year","年",a.year,"年","",`data-act="${i}" data-af="year"`)+ACT_F.map(([k,l,hint])=>cell("act_"+k,l,a[k]??"","万円",hint,`data-act="${i}" data-af="${k}"`)).join("")+
-      `<div class="row tap" role="button" tabindex="0" data-apply="${i}">この実績で今の入力（資産・ローン残高・年収）を更新</div><div class="row tap danger" role="button" tabindex="0" data-adel="${i}">この年の実績を削除</div>`:"")+`</div>`});
+      `<div class="row tap" role="button" tabindex="0" data-apply="${i}">この実績で今の資産・ローン残高を更新（年収はそのまま）</div><div class="row tap" role="button" tabindex="0" data-apply="${i}" data-withg="1">年収も実績に合わせる（基本給・賞与も同じ割合で調整）</div><div class="row"><div class="lbl"><small>源泉徴収票の支払金額には、その年だけの残業代・手当・一時金が含まれることがあります。毎年もらえる額でなければ、年収は更新しないでください</small></div></div><div class="row tap danger" role="button" tabindex="0" data-adel="${i}">この年の実績を削除</div>`:"")+`</div>`});
   h+=`<div class="group"><div class="row tap" role="button" tabindex="0" id="addAct">＋ ${(()=>{const ys=S.actuals.map(a=>num(a.year));let yy=Y;while(ys.includes(yy))yy--;return yy})()}年の実績を入力</div></div><p class="gf">源泉徴収票は年末調整のあと（12月〜1月）に会社から届きます。手取りは「支払金額 − 源泉徴収税額 − 社会保険料等 − 住民税」で計算します。</p>`;
   box.innerHTML=h;
   if(B){const lastY=Math.max(Y+15,...S.actuals.map(a=>num(a.year)+3));const pr=B.rows.filter(r=>r.year<=lastY);
@@ -2113,7 +2118,7 @@ function renderActuals(){const box=document.getElementById("actPane");if(!box)re
     drawChart("actChartSp",cr,[{k:"ps",c:"var(--orange)",w:2.5,l:"予想"},{k:"as",c:"var(--label)",w:0,l:"実績",dots:true}],{unit:"年",extra:r=>r.diffS!=null?`<div class="ev">差 ${r.diffS>=0?"+":"−"}${fmt(Math.abs(r.diffS))}</div>`:""});}
   act(document.getElementById("mkBase"),makeBaseline);
   {const ac=document.getElementById("applyCalib");if(ac){let arm=false;act(ac,()=>{if(!arm){arm=true;ac.textContent="もう一度タップで更新（今の昇給の予定を置き換えます）";setTimeout(()=>{arm=false},3000);return}
-    const Y=new Date().getFullYear();S.raises=[{rfrom:String(Y+1),rto:String(Y+Math.max(1,num(S.v.dropAge)-num(S.v.age)-1)),rrate:String(Math.round(CALIB.rg*10)/10)}];if(CALIB.srA!=null)S.v.saveRate=String(Math.round(CALIB.srA));
+    const Y=new Date().getFullYear();if(CALIB.rg!=null)S.raises=[{rfrom:String(Y+1),rto:String(Y+Math.max(1,num(S.v.dropAge)-num(S.v.age)-1)),rrate:String(Math.round(CALIB.rg*10)/10)}];if(CALIB.srA!=null)S.v.saveRate=String(Math.round(CALIB.srA));
     persist();renderForm();calc();renderActuals();toast("実績で前提を更新しました")})}}
   act(document.getElementById("addAct"),()=>{const yrs=S.actuals.map(a=>num(a.year));let yy=Y;while(yrs.includes(yy))yy--;const v=S.v;
     S.actuals.push({year:String(yy),gross:String(v.gross),wtax:"",social:"",rtax:"",spouseInc:"0",cash:String(v.cash),invest:String(num(v.stock)+num(v.fund)),dc:String(v.dc),loanBal:String(v.loanBal)});actOpen=S.actuals.length-1;
